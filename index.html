@@ -22,6 +22,15 @@ button:active{transform:scale(.96)}
 <script>
 // Outside Claude there is no shared storage: keep tasks in this browser only.
 if(!window.claude){const K='grafik-data',L=new Set(),rd=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}},wr=o=>{localStorage.setItem(K,JSON.stringify(o));L.forEach(f=>f())},sn=(k,v)=>({id:k.split('/')[1],exists:!!v,data:()=>v,metadata:{fromCache:false}}),on=g=>{L.add(g);queueMicrotask(g);return()=>L.delete(g)};
+// A private link can carry a ready week after "#plan=". The part after # never reaches the server. Each plan is added once per browser.
+const load=()=>{const m=location.hash.match(/^#plan=([\w-]+)$/);if(!m)return;try{
+const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),F='grafik-plan-'+p.i;
+if(!/^[\w-]{1,40}$/.test(p.i)||!/^\d{4}-\d\d-\d\d$/.test(p.w)||localStorage.getItem(F))return;
+const o=rd(),has=new Set(Object.entries(o).filter(([k])=>k.startsWith('tasks/')).map(([,v])=>v.d+v.t+v.n)),[y,mo,da]=p.w.split('-');
+p.t.slice(0,60).forEach(([ds,t,n,c],k)=>[...String(ds)].forEach(i=>{if(!/[0-6]/.test(i))return;const x=new Date(+y,mo-1,+da+ +i),d=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+if(!/^(\d\d:\d\d)?$/.test(t)||has.has(d+t+n))return;o['tasks/'+p.i+'-'+k+'-'+i]={d,t,n:String(n).slice(0,200),c:String(c),x:false}}));
+o['meta/app']={started:true};localStorage.setItem(F,'1');wr(o)}catch{}};
+load();addEventListener('hashchange',load);
 addEventListener('storage',e=>{if(e.key===K)L.forEach(f=>f())});
 const db={doc:k=>({set:async v=>{const o=rd();o[k]=v;wr(o)},delete:async()=>{const o=rd();delete o[k];wr(o)},onSnapshot:f=>on(()=>f(sn(k,rd()[k])))}),collection:c=>({onSnapshot:f=>on(()=>f({docs:Object.entries(rd()).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>sn(k,v)),metadata:{fromCache:false}}))})};
 window.claude={use:async n=>n==='db'?db:null}}
